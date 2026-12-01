@@ -1,0 +1,80 @@
+import {
+  pgTable, uuid, text, integer, real, timestamp, boolean,
+  vector, index, uniqueIndex,
+} from 'drizzle-orm/pg-core';
+
+export const users = pgTable('users', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  email: text('email').notNull().unique(),
+  passwordHash: text('password_hash').notNull(),
+  name: text('name').notNull(),
+  phone: text('phone'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const profiles = pgTable('profiles', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }).unique(),
+  bio: text('bio').notNull().default(''),
+  category: text('category').notNull().default('other'),
+  skills: text('skills').array().notNull().default([]),       // free-text tags
+  city: text('city'),
+  lat: real('lat'),
+  lng: real('lng'),
+  serviceRadiusKm: integer('service_radius_km').notNull().default(5),
+  hourlyRate: integer('hourly_rate'),
+  availability: text('availability').array().notNull().default([]), // ['Mon','Tue','Evening']
+  avgRating: real('avg_rating').default(0).notNull(),
+  ratingCount: integer('rating_count').default(0).notNull(),
+  embedding: vector('embedding', { dimensions: 768 }),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (t) => [
+  index('profiles_embedding_idx').using('hnsw', t.embedding.op('vector_cosine_ops')),
+  index('profiles_geo_idx').on(t.lat, t.lng),
+]);
+
+export const requests = pgTable('requests', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  title: text('title').notNull(),
+  description: text('description').notNull(),
+  category: text('category').notNull().default('other'),
+  budget: integer('budget'),
+  lat: real('lat'),
+  lng: real('lng'),
+  status: text('status').notNull().default('open'), // open|matched|done|cancelled
+  embedding: vector('embedding', { dimensions: 768 }),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const matches = pgTable('matches', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  requestId: uuid('request_id').notNull().references(() => requests.id, { onDelete: 'cascade' }),
+  profileId: uuid('profile_id').notNull().references(() => profiles.id, { onDelete: 'cascade' }),
+  score: real('score').notNull(),
+  status: text('status').notNull().default('pending'), // pending|accepted|declined
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (t) => [
+  uniqueIndex('matches_unique').on(t.requestId, t.profileId),
+]);
+
+export const portfolioImages = pgTable('portfolio_images', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  profileId: uuid('profile_id').notNull().references(() => profiles.id, { onDelete: 'cascade' }),
+  url: text('url').notNull(),
+  caption: text('caption'),
+  sortOrder: integer('sort_order').default(0).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const reviews = pgTable('reviews', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  requestId: uuid('request_id').notNull().references(() => requests.id, { onDelete: 'cascade' }),
+  reviewerId: uuid('reviewer_id').notNull().references(() => users.id),
+  revieweeId: uuid('reviewee_id').notNull().references(() => users.id),
+  rating: integer('rating').notNull(), // 1-5
+  comment: text('comment'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (t) => [
+  uniqueIndex('reviews_one_per_user').on(t.requestId, t.reviewerId),
+]);
