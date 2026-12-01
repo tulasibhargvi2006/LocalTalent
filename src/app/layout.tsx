@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import Link from "next/link";
+import { Suspense } from 'react';
+import NavbarWrapper from '@/components/NavbarWrapper';
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -22,12 +24,11 @@ export default function RootLayout({
           <Link href="/" className="font-bold text-xl tracking-tight">
             Local<span className="text-blue-600">Talent</span>
           </Link>
-          <div className="flex gap-4 text-sm font-medium items-center">
-            <Link href="/login" className="hover:text-blue-600 transition">Log in</Link>
-            <Link href="/register" className="bg-black text-white px-5 py-2 rounded-lg hover:bg-gray-800 transition">
-              Sign Up
-            </Link>
-          </div>
+          
+          {/* 👈 Wrapped in Suspense with a loading skeleton fallback */}
+          <Suspense fallback={<div className="h-8 w-24 bg-gray-200 animate-pulse rounded-md" />}>
+            <NavbarWrapper />
+          </Suspense>
         </nav>
         {children}
       </body>

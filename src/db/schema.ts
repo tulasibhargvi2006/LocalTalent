@@ -19,6 +19,10 @@ export const profiles = pgTable('profiles', {
   category: text('category').notNull().default('other'),
   skills: text('skills').array().notNull().default([]),       // free-text tags
   city: text('city'),
+  age: integer('age'),
+  gender: text('gender'),
+  phone: text('phone'),
+  experienceYears: integer('experience_years'),
   lat: real('lat'),
   lng: real('lng'),
   serviceRadiusKm: integer('service_radius_km').notNull().default(5),

@@ -14,7 +14,12 @@ export default function ProfileDashboard() {
   const [customCategory, setCustomCategory] = useState("");
   const [bio, setBio] = useState("");
   const [city, setCity] = useState("");
-  const [uploadedUrls, setUploadedUrls] = useState<string[]>([]); // Temp storage during creation
+  const [age, setAge] = useState("");
+  const [gender, setGender] = useState("male");
+  const [phone, setPhone] = useState("");
+  const [experienceYears, setExperienceYears] = useState("");
+  
+  const [uploadedUrls, setUploadedUrls] = useState<string[]>([]);
   const [isCreating, setIsCreating] = useState(false);
 
   useEffect(() => {
@@ -24,11 +29,8 @@ export default function ProfileDashboard() {
         const data = await res.json();
         setProfile(data);
       }
-      
       const imgRes = await fetch('/api/profile/images');
-      if (imgRes.ok) {
-        setImages(await imgRes.json());
-      }
+      if (imgRes.ok) setImages(await imgRes.json());
       setLoading(false);
     }
     loadData();
@@ -43,7 +45,7 @@ export default function ProfileDashboard() {
     const coords = await new Promise<{ lat: number; lng: number }>((resolve) => {
       navigator.geolocation.getCurrentPosition(
         (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-        () => resolve({ lat: 28.6139, lng: 77.2090 }) // Default: Delhi
+        () => resolve({ lat: 28.6139, lng: 77.2090 })
       );
     });
 
@@ -54,6 +56,10 @@ export default function ProfileDashboard() {
         category: finalCategory, 
         bio, 
         city, 
+        age: parseInt(age) || null, 
+        gender, 
+        phone, 
+        experienceYears: parseInt(experienceYears) || null,
         ...coords,
         images: uploadedUrls 
       }),
@@ -62,7 +68,6 @@ export default function ProfileDashboard() {
     if (res.ok) {
       const data = await res.json();
       setProfile(data);
-      // Refresh images list
       const imgRes = await fetch('/api/profile/images');
       if (imgRes.ok) setImages(await imgRes.json());
     } else {
@@ -78,7 +83,6 @@ export default function ProfileDashboard() {
     await fetch(`/api/profile/images?id=${imageId}`, { method: 'DELETE' });
   }
 
-  // Handle images uploaded during the creation process
   function handleTempUpload(url: string) {
     if (!url) return;
     setUploadedUrls([...uploadedUrls, url]);
@@ -90,19 +94,35 @@ export default function ProfileDashboard() {
     <main className="mx-auto max-w-2xl p-6 mt-10">
       <h1 className="text-3xl font-bold mb-6">My Worker Profile</h1>
 
-      {/* IF NO PROFILE EXISTS: SHOW THE FORM */}
       {!profile ? (
         <form onSubmit={handleCreateProfile} className="bg-white p-6 rounded-xl border shadow-sm space-y-4">
           <div className="bg-blue-50 text-blue-800 p-4 rounded-lg mb-4 text-sm">
             Create your profile to start getting matched with local requests.
           </div>
 
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium mb-1">Age</label>
+              <input type="number" className="w-full border p-3 rounded-lg" value={age} onChange={e => setAge(e.target.value)} placeholder="e.g. 28" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">Gender</label>
+              <select className="w-full border p-3 rounded-lg bg-white" value={gender} onChange={e => setGender(e.target.value)}>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-1">Phone Number</label>
+            <input type="text" className="w-full border p-3 rounded-lg" value={phone} onChange={e => setPhone(e.target.value)} placeholder="e.g. 9876543210" />
+          </div>
+
           <div>
             <label className="block text-sm font-medium mb-1">Category</label>
-            <select 
-              className="w-full border p-3 rounded-lg bg-white capitalize"
-              value={category} onChange={e => setCategory(e.target.value)}
-            >
+            <select className="w-full border p-3 rounded-lg bg-white capitalize" value={category} onChange={e => setCategory(e.target.value)}>
               {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
@@ -113,6 +133,11 @@ export default function ProfileDashboard() {
               <input required className="w-full border p-3 rounded-lg" value={customCategory} onChange={e => setCustomCategory(e.target.value)} placeholder="e.g. Plumbing" />
             </div>
           )}
+
+          <div>
+            <label className="block text-sm font-medium mb-1">Years of Experience</label>
+            <input type="number" className="w-full border p-3 rounded-lg" value={experienceYears} onChange={e => setExperienceYears(e.target.value)} placeholder="e.g. 8" />
+          </div>
 
           <div>
             <label className="block text-sm font-medium mb-1">Describe your skills</label>
@@ -127,8 +152,6 @@ export default function ProfileDashboard() {
           <div>
             <label className="block text-sm font-medium mb-1">Portfolio Images (Optional)</label>
             <ImageUpload onUploaded={handleTempUpload} />
-            
-            {/* Show temporarily uploaded images */}
             {uploadedUrls.length > 0 && (
               <div className="flex gap-2 mt-3">
                 {uploadedUrls.map((url, i) => (
@@ -143,7 +166,6 @@ export default function ProfileDashboard() {
           </button>
         </form>
       ) : (
-        /* IF PROFILE EXISTS: SHOW DASHBOARD & PORTFOLIO */
         <>
           <div className="bg-white p-6 rounded-xl border shadow-sm mb-8">
             <div className="flex justify-between items-start mb-4">
@@ -154,30 +176,28 @@ export default function ProfileDashboard() {
               <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-sm font-semibold">Active</span>
             </div>
             
-            <p className="text-gray-600 mb-4">{profile.bio}</p>
+            <div className="flex gap-4 text-sm text-gray-600 mb-4">
+              {profile.age && <span>Age: {profile.age}</span>}
+              {profile.gender && <span className="capitalize">Gender: {profile.gender}</span>}
+              {profile.experienceYears && <span>Experience: {profile.experienceYears} years</span>}
+              {profile.phone && <span>Phone: {profile.phone}</span>}
+            </div>
+
+            <p className="text-gray-700 mb-4">{profile.bio}</p>
           </div>
 
           <div className="bg-white p-6 rounded-xl border shadow-sm">
             <h2 className="text-xl font-bold mb-2">My Portfolio</h2>
-            <p className="text-sm text-gray-500 mb-4">Upload photos of your past work so clients can trust you.</p>
-
             {images.length > 0 && (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-6">
                 {images.map((img) => (
                   <div key={img.id} className="relative group">
                     <img src={img.url} alt="Work" className="w-full h-32 object-cover rounded-lg border" />
-                    <button 
-                      onClick={() => handleDeleteImage(img.id)}
-                      className="absolute top-2 right-2 bg-red-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition shadow"
-                    >
-                      ✕
-                    </button>
+                    <button onClick={() => handleDeleteImage(img.id)} className="absolute top-2 right-2 bg-red-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition shadow">✕</button>
                   </div>
                 ))}
               </div>
             )}
-
-            {/* Existing users can add more images directly */}
             <ImageUpload onUploaded={async (url) => {
               if (!url) return;
               const res = await fetch('/api/profile/images', {

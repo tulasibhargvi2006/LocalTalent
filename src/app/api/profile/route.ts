@@ -11,37 +11,26 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
-    const { category, bio, city, lat, lng, images } = body;
-
+    const { category, bio, city, lat, lng, images, age, gender, phone, experienceYears } = body;
     // 1. Create the embedding for matching
     const embedding = await embed(`${category}. ${bio}`);
 
     // 2. Save the profile
     const [saved] = await db
-      .insert(profiles)
-      .values({
-        userId: session.userId,
-        bio: bio,
-        category: category,
-        skills: [category], // using category as a skill tag
-        city: city,
-        lat: lat,
-        lng: lng,
-        embedding: embedding,
-      })
-      .onConflictDoUpdate({
-        target: profiles.userId,
-        set: {
-          bio: bio,
-          category: category,
-          skills: [category],
-          city: city,
-          lat: lat,
-          lng: lng,
-          embedding: embedding,
-        },
-      })
-      .returning();
+  .insert(profiles)
+  .values({
+    userId: session.userId,
+    bio, category, skills: [category], city, lat, lng, embedding,
+    age, gender, phone, experienceYears, // 👈 Added here
+  })
+  .onConflictDoUpdate({
+    target: profiles.userId,
+    set: {
+      bio, category, skills: [category], city, lat, lng, embedding,
+      age, gender, phone, experienceYears, // 👈 Added here
+    },
+  })
+  .returning();
 
     // 3. Save the images if they uploaded any
     if (images && images.length > 0) {

@@ -5,18 +5,49 @@ import { db } from '@/db';
 import { users } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 
-// 1. Define authOptions here
 export const authOptions: NextAuthOptions = {
+  // 1. Tell NextAuth where our custom login page is
+  pages: {
+    signIn: '/login',
+  },
   session: { strategy: 'jwt' },
   providers: [
     Credentials({
       credentials: { email: {}, password: {} },
       async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) return null;
-        const [u] = await db.select().from(users).where(eq(users.email, credentials.email as string));
-        if (!u) return null;
-        if (!(await bcrypt.compare(credentials.password as string, u.passwordHash))) return null;
-        return { id: u.id, email: u.email, name: u.name };
+        // 2. Strict check for missing fields
+        if (!credentials?.email || !credentials?.password) {
+          return null;
+        }
+        
+        try {
+          // 3. Look up the user
+          const [u] = await db
+            .select()
+            .from(users)
+            .where(eq(users.email, credentials.email as string));
+            
+          // 4. If no user exists, FAIL immediately
+          if (!u) {
+            console.log("❌ Login failed: User not found");
+            return null; 
+          }
+          
+          // 5. Check password
+          const isValid = await bcrypt.compare(credentials.password as string, u.passwordHash);
+          if (!isValid) {
+            console.log("❌ Login failed: Incorrect password");
+            return null;
+          }
+          
+          // 6. Success
+          console.log("✅ Login successful:", u.email);
+          return { id: u.id, email: u.email, name: u.name };
+          
+        } catch (error) {
+          console.error("Database error during login:", error);
+          return null;
+        }
       },
     }),
   ],
@@ -31,7 +62,6 @@ export const authOptions: NextAuthOptions = {
     },
   },
 };
-
 // 2. Export the session helper
 export async function getSession() {
   const session = await getServerSession(authOptions);

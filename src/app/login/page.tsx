@@ -9,21 +9,28 @@ export default function LoginPage() {
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
 
-  async function handleSubmit(e: React.FormEvent) {
+    async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
     
-    const res = await signIn('credentials', {
-      ...form,
-      redirect: false,
-    });
-    
-    if (res?.error) return setError('Invalid email or password');
-    
-    router.push('/profile'); 
-    router.refresh();
+    try {
+      const res = await signIn('credentials', {
+        ...form,
+        redirect: false,
+      });
+      
+      // If NextAuth returns nothing, or the login failed (res.ok is false), show error!
+      if (!res || res.error || !res.ok) {
+        return setError('Invalid email or password');
+      }
+      
+      // Only redirect if we are 100% sure it succeeded
+      router.push('/profile');
+      router.refresh();
+    } catch (err) {
+      setError('Something went wrong. Please try again.');
+    }
   }
-
   return (
     <main className="mx-auto max-w-md p-6 mt-10 bg-white shadow rounded-lg border">
       <h1 className="text-2xl font-bold mb-6 text-center">Welcome Back</h1>
