@@ -8,60 +8,54 @@ export default async function NavbarWrapper() {
   await connection();
   const session = await getServerSession(authOptions);
 
-  const ADMIN_EMAIL = '24B11DS038@adityauniversity.in'; // Your admin email
+  const ADMIN_EMAIL = '24B11DS038@adityauniversity.in'; 
   const isAdmin = session?.user?.email === ADMIN_EMAIL;
 
   return (
-    <div className="flex gap-4 text-sm font-medium items-center">
+    <div className="flex gap-3 text-sm font-medium items-center">
       {session ? (
         isAdmin ? (
-          // ADMIN NAVBAR
           <>
-            <Link href="/admin" className="text-red-600 font-bold hover:text-red-700 transition">
-              🛡️ Admin Panel
+            <Link href="/admin" className="text-rose-600 bg-rose-50 px-4 py-2 rounded-full font-bold hover:bg-rose-100 transition">
+              🛡️ Admin
             </Link>
-            <Link href="/settings" className="hover:text-blue-600 transition">
+            <Link href="/settings" className="text-slate-600 hover:text-indigo-600 transition px-2">
               Settings
             </Link>
-            <div className="ml-2 pl-4 border-l border-gray-300">
-              <LogoutButton />
-            </div>
+            <LogoutButton />
           </>
         ) : (
-          // USER / WORKER DUAL MODE NAVBAR
           <>
-            {/* REQUESTER MODE LINKS */}
-            <Link href="/requests/new" className="hover:text-blue-600 transition">
+            <Link href="/requests/new" className="text-slate-600 hover:text-indigo-600 transition px-3 py-2 rounded-lg hover:bg-slate-100">
               Find Talent
             </Link>
-            <Link href="/my-requests" className="hover:text-blue-600 transition">
+            <Link href="/my-requests" className="text-slate-600 hover:text-indigo-600 transition px-3 py-2 rounded-lg hover:bg-slate-100">
               My Requests
             </Link>
-
-            <span className="text-gray-300">|</span>
-
-            {/* WORKER MODE LINKS */}
-            <Link href="/job-requests" className="hover:text-blue-600 transition">
+            
+            <div className="h-6 w-px bg-slate-300 mx-2"></div>
+            
+            <Link href="/job-requests" className="text-slate-600 hover:text-indigo-600 transition px-3 py-2 rounded-lg hover:bg-slate-100">
               Job Requests
             </Link>
-            <Link href="/profile" className="hover:text-blue-600 transition">
-              My Worker Profile
+            <Link href="/profile" className="text-slate-600 hover:text-indigo-600 transition px-3 py-2 rounded-lg hover:bg-slate-100">
+              My Profile
             </Link>
 
-            {/* SHARED LINKS */}
-            <div className="ml-2 pl-4 border-l border-gray-300 flex gap-4 items-center">
-              <Link href="/settings" className="hover:text-blue-600 transition">
-                Settings
-              </Link>
-              <LogoutButton />
-            </div>
+            <div className="h-6 w-px bg-slate-300 mx-2"></div>
+            
+            <Link href="/settings" className="text-slate-600 hover:text-indigo-600 transition px-2">
+              ⚙️
+            </Link>
+            <LogoutButton />
           </>
         )
       ) : (
-        // LOGGED OUT
         <>
-          <Link href="/login" className="hover:text-blue-600 transition">Log in</Link>
-          <Link href="/register" className="bg-black text-white px-5 py-2 rounded-lg hover:bg-gray-800 transition">
+          <Link href="/login" className="text-slate-600 font-semibold hover:text-indigo-600 transition px-3 py-2">
+            Log in
+          </Link>
+          <Link href="/register" className="bg-indigo-600 text-white px-6 py-2.5 rounded-full font-semibold shadow-lg shadow-indigo-500/30 hover:bg-indigo-700 hover:-translate-y-0.5 transition-all">
             Sign Up
           </Link>
         </>

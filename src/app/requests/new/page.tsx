@@ -10,14 +10,14 @@ type MatchResult = {
   avg_rating: number;
   distance_km: number;
   match_score: number;
-  images: string | string[]; // Can be a JSON string from Postgres
+  images: string | string[]; 
 };
 
 export default function NewRequestPage() {
   const [form, setForm] = useState({
     title: '',
     details: '',
-    category: 'design',
+    category: 'beauty', // Default to beauty since you were searching for it
     budget: '',
   });
   const [loading, setLoading] = useState(false);
@@ -31,7 +31,6 @@ export default function NewRequestPage() {
     setResults(null);
 
     try {
-      // Get user's location
       const coords = await new Promise<{ lat: number; lng: number }>((resolve) => {
         navigator.geolocation.getCurrentPosition(
           (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
@@ -39,7 +38,6 @@ export default function NewRequestPage() {
         );
       });
 
-      // Send to AI matching API
       const res = await fetch('/api/match', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -53,9 +51,7 @@ export default function NewRequestPage() {
       });
 
       const data = await res.json();
-      
       if (!res.ok) throw new Error(data.error || 'Failed to find talent');
-      
       setResults(data);
     } catch (err: any) {
       setError(err.message || 'Something went wrong');
@@ -65,140 +61,169 @@ export default function NewRequestPage() {
   }
 
   return (
-    <main className="mx-auto max-w-2xl p-6 mt-10">
-      <h1 className="text-3xl font-bold mb-2">Post a Request</h1>
-      <p className="text-gray-600 mb-8">
-        Describe what you need help with. Our AI will find the best local talent for you.
-      </p>
+    <main className="min-h-screen bg-[#F8F9FC] relative pb-20">
+      {/* Background Glow */}
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-4xl h-96 bg-gradient-to-b from-indigo-100/60 to-transparent blur-3xl pointer-events-none" />
 
-      {error && <div className="bg-red-100 text-red-700 p-3 rounded mb-4">{error}</div>}
-
-      <form onSubmit={handleFindTalent} className="space-y-4 bg-white p-6 rounded-xl border shadow-sm">
-        <div>
-          <label className="block text-sm font-medium mb-1">What do you need?</label>
-          <input
-            type="text" required
-            className="w-full border p-3 rounded-lg"
-            placeholder="e.g. Design a wall"
-            value={form.title}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
-          />
+      <div className="relative max-w-3xl mx-auto px-4 pt-16">
+        <div className="text-center mb-12">
+          <h1 className="text-4xl md:text-5xl font-extrabold text-[#111827] tracking-tight mb-4">
+            Discover Local <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-fuchsia-600">Talent</span>
+          </h1>
+          <p className="text-lg text-slate-500 font-medium max-w-xl mx-auto">
+            Describe exactly what you need. Our AI will instantly connect you with the perfect professional in your area.
+          </p>
         </div>
 
-        <div>
-          <label className="block text-sm font-medium mb-1">Category</label>
-          <select
-            className="w-full border p-3 rounded-lg bg-white"
-            value={form.category}
-            onChange={(e) => setForm({ ...form, category: e.target.value })}
-          >
-            <option value="design">Design</option>
-            <option value="tailoring">Tailoring</option>
-            <option value="repair">Repair</option>
-            <option value="cooking">Cooking</option>
-            <option value="tutoring">Tutoring</option>
-            <option value="other">Other</option>
-          </select>
-        </div>
+        {error && (
+          <div className="bg-rose-50 border border-rose-200 text-rose-700 p-4 rounded-2xl mb-8 font-medium shadow-sm flex items-center gap-3">
+            <span>⚠️</span> {error}
+          </div>
+        )}
 
-        <div>
-          <label className="block text-sm font-medium mb-1">Details</label>
-          <textarea
-            required rows={4}
-            className="w-full border p-3 rounded-lg"
-            placeholder="e.g. I need someone to paint a mural on my bedroom wall..."
-            value={form.details}
-            onChange={(e) => setForm({ ...form, details: e.target.value })}
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium mb-1">Budget (₹) - Optional</label>
-          <input
-            type="number"
-            className="w-full border p-3 rounded-lg"
-            placeholder="200"
-            value={form.budget}
-            onChange={(e) => setForm({ ...form, budget: e.target.value })}
-          />
-        </div>
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-black text-white p-4 rounded-lg font-semibold hover:bg-gray-800 disabled:opacity-50"
-        >
-          {loading ? 'Searching for talent...' : 'Find Talent'}
-        </button>
-      </form>
-
-      {/* --- LOADING SKELETONS --- */}
-      {loading && (
-        <div className="mt-10 space-y-4">
-          <h2 className="text-2xl font-bold mb-4">Finding the best talent...</h2>
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="bg-white p-5 rounded-xl border shadow-sm flex gap-4 animate-pulse">
-              <div className="w-16 h-16 bg-gray-200 rounded-md"></div>
-              <div className="flex-1">
-                <div className="h-5 bg-gray-200 rounded w-1/3 mb-2"></div>
-                <div className="h-4 bg-gray-200 rounded w-2/3 mb-2"></div>
-                <div className="h-4 bg-gray-200 rounded w-1/4"></div>
-              </div>
+        {/* FORM CARD */}
+        <form onSubmit={handleFindTalent} className="bg-white/80 backdrop-blur-2xl p-8 rounded-[2rem] border border-white shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)] space-y-5">
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div>
+              <label className="block text-sm font-bold text-slate-700 mb-2">What do you need?</label>
+              <input
+                type="text" required
+                className="w-full bg-slate-50 border border-slate-200 p-4 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all placeholder:text-slate-400 font-medium"
+                placeholder="e.g. Party Makeup"
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+              />
             </div>
-          ))}
-        </div>
-      )}
 
-      {/* --- EMPTY STATE --- */}
-      {!loading && results && results.length === 0 && (
-        <div className="mt-10 text-center p-10 bg-gray-50 rounded-xl border border-dashed">
-          <h3 className="text-xl font-bold text-gray-700 mb-2">No talent found nearby</h3>
-          <p className="text-gray-500">Try describing your request differently or increasing the search radius.</p>
-        </div>
-      )}
+            <div>
+              <label className="block text-sm font-bold text-slate-700 mb-2">Category</label>
+              <select
+                className="w-full bg-slate-50 border border-slate-200 p-4 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all font-medium appearance-none"
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value })}
+              >
+                <option value="design">Design</option>
+                <option value="tailoring">Tailoring</option>
+                <option value="repair">Repair</option>
+                <option value="cooking">Cooking</option>
+                <option value="tutoring">Tutoring</option>
+                <option value="beauty">Beauty</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+          </div>
 
-      {/* --- RESULTS --- */}
-      {!loading && results && results.length > 0 && (
-        <div className="mt-10">
-          <h2 className="text-2xl font-bold mb-4">Top Matches</h2>
-          <div className="space-y-4">
-            {results.map((provider) => (
-              <div key={provider.id} className="bg-white p-5 rounded-xl border shadow-sm flex flex-col sm:flex-row gap-4 justify-between items-start">
-                <div className="flex-1">
-                  <h3 className="font-bold text-lg">{provider.name}</h3>
-                  
-                  {/* Safely parse images */}
-                  {provider.images && (
-                    <div className="flex gap-2 mb-3 overflow-x-auto py-2">
-                      {(Array.isArray(provider.images) ? provider.images : JSON.parse(provider.images || '[]')).map((url: string, i: number) => (
-                        <img key={i} src={url} alt="Work" className="h-16 w-16 object-cover rounded-md border" />
-                      ))}
-                    </div>
-                  )}
+          <div>
+            <label className="block text-sm font-bold text-slate-700 mb-2">Details</label>
+            <textarea
+              required rows={3}
+              className="w-full bg-slate-50 border border-slate-200 p-4 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all placeholder:text-slate-400 font-medium resize-none"
+              placeholder="I need a makeup artist for a wedding next Saturday..."
+              value={form.details}
+              onChange={(e) => setForm({ ...form, details: e.target.value })}
+            />
+          </div>
 
-                  <p className="text-gray-600 text-sm mb-2">{provider.bio}</p>
-                  <div className="flex flex-wrap gap-2 text-xs">
-                    <span className="bg-gray-100 px-2 py-1 rounded capitalize">{provider.category}</span>
-                    {provider.skills.slice(0, 3).map((skill, i) => (
-                      <span key={i} className="bg-blue-50 text-blue-700 px-2 py-1 rounded">{skill}</span>
-                    ))}
-                  </div>
-                </div>
-                <div className="text-right shrink-0">
-                  <div className="text-sm font-bold text-green-600">
-                    {Math.round(provider.match_score * 100)}% Match
-                  </div>
-                  <div className="text-xs text-gray-500 mt-1">{provider.distance_km} km away</div>
-                  <div className="text-xs text-yellow-600 mt-1">★ {provider.avg_rating.toFixed(1)}</div>
-                  <a href={`/providers/${provider.id}`} className="mt-3 block text-sm text-blue-600 hover:underline">
-                    View Profile →
-                  </a>
+          <div>
+            <label className="block text-sm font-bold text-slate-700 mb-2">Budget (₹) - Optional</label>
+            <input
+              type="number"
+              className="w-full bg-slate-50 border border-slate-200 p-4 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all placeholder:text-slate-400 font-medium"
+              placeholder="e.g. 2000"
+              value={form.budget}
+              onChange={(e) => setForm({ ...form, budget: e.target.value })}
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-[#111827] text-white p-4 rounded-xl font-bold text-lg shadow-xl shadow-slate-900/20 hover:bg-slate-800 hover:-translate-y-0.5 disabled:opacity-50 transition-all flex justify-center items-center gap-2"
+          >
+            {loading ? (
+              <>
+                <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                Scanning Community...
+              </>
+            ) : (
+              <>✨ Find Talent</>
+            )}
+          </button>
+        </form>
+
+        {/* LOADING SKELETONS */}
+        {loading && (
+          <div className="mt-12 space-y-4">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm flex gap-5 animate-pulse">
+                <div className="w-20 h-20 bg-slate-100 rounded-2xl"></div>
+                <div className="flex-1 py-1">
+                  <div className="h-6 bg-slate-100 rounded-lg w-1/3 mb-4"></div>
+                  <div className="h-4 bg-slate-100 rounded-lg w-2/3 mb-2"></div>
+                  <div className="h-4 bg-slate-100 rounded-lg w-1/2"></div>
                 </div>
               </div>
             ))}
           </div>
-        </div>
-      )}
+        )}
+
+        {/* EMPTY STATE */}
+        {!loading && results && results.length === 0 && (
+          <div className="mt-12 text-center p-12 bg-white rounded-[2rem] border border-slate-100 shadow-sm">
+            <div className="text-5xl mb-4">🔍</div>
+            <h3 className="text-2xl font-bold text-slate-800 mb-2">No talent found nearby</h3>
+            <p className="text-slate-500">Try changing the category or adding more details to your request.</p>
+          </div>
+        )}
+
+        {/* RESULTS */}
+        {!loading && results && results.length > 0 && (
+          <div className="mt-12">
+            <h2 className="text-2xl font-bold mb-6 text-slate-800 flex items-center gap-2">
+              <span className="w-2 h-6 bg-indigo-500 rounded-full inline-block"></span>
+              Top Matches for You
+            </h2>
+            <div className="space-y-4">
+              {results.map((provider) => (
+                <div key={provider.id} className="group bg-white p-6 rounded-3xl border border-slate-100 shadow-[0_10px_30px_-15px_rgba(0,0,0,0.05)] hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.1)] hover:border-indigo-100 transition-all duration-300 flex flex-col sm:flex-row gap-6 justify-between items-start">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-2">
+                      <h3 className="font-bold text-xl text-slate-900 group-hover:text-indigo-600 transition-colors">{provider.name}</h3>
+                      <span className="bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">{provider.category}</span>
+                    </div>
+                    
+                    {provider.images && (
+                      <div className="flex gap-2 mb-4 overflow-x-auto py-2">
+                        {(Array.isArray(provider.images) ? provider.images : JSON.parse(provider.images || '[]')).map((url: string, i: number) => (
+                          <img key={i} src={url} alt="Work" className="h-16 w-16 object-cover rounded-xl border border-slate-100 shadow-sm" />
+                        ))}
+                      </div>
+                    )}
+
+                    <p className="text-slate-500 text-sm mb-4 line-clamp-2 leading-relaxed">{provider.bio}</p>
+                  </div>
+                  
+                  <div className="text-right shrink-0 flex flex-col items-end bg-slate-50/50 p-4 rounded-2xl w-full sm:w-auto">
+                    <div className="bg-emerald-100 text-emerald-800 px-3 py-1.5 rounded-full text-sm font-extrabold mb-3 flex items-center gap-1 shadow-sm">
+                      ✨ {Math.round(provider.match_score * 100)}% Match
+                    </div>
+                    <div className="text-sm font-medium text-slate-500 flex items-center gap-1">
+                      📍 {provider.distance_km} km away
+                    </div>
+                    <div className="text-sm font-bold text-amber-500 mt-1 flex items-center gap-1 bg-amber-50 px-2 py-1 rounded-md">
+                      ★ {provider.avg_rating.toFixed(1)}
+                    </div>
+                    <a href={`/providers/${provider.id}`} className="mt-4 bg-[#111827] text-white px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-indigo-600 transition-colors w-full text-center">
+                      View Profile
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
     </main>
   );
 }
