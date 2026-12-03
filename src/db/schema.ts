@@ -89,3 +89,15 @@ export const reports = pgTable('reports', {
   status: text('status').default('pending').notNull(), // pending, resolved
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
+// ... existing tables ...
+
+export const jobRequests = pgTable('job_requests', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  requesterId: uuid('requester_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  providerId: uuid('provider_id').notNull().references(() => profiles.id, { onDelete: 'cascade' }),
+  title: text('title').notNull(),
+  description: text('description').notNull(),
+  budget: integer('budget'),
+  status: text('status').notNull().default('pending'), // pending, accepted, declined, completed
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
