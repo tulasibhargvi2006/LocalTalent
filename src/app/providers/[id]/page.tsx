@@ -1,9 +1,10 @@
 import { db } from '@/db';
-import { profiles, users, portfolioImages } from '@/db/schema';
-import { eq } from 'drizzle-orm';
+import { profiles, users, portfolioImages, reviews } from '@/db/schema';
+import { eq, desc } from 'drizzle-orm';
 import { notFound } from 'next/navigation';
+import ReviewForm from '@/components/ReviewForm';
+import ReportButton from '@/components/ReportButton'; // 👈 ADD THIS IMPORT
 
-// 👇 ADD THIS LINE HERE
 export const instant = false;
 
 export default async function ProviderProfile({ params }: { params: Promise<{ id: string }> }) {
@@ -18,18 +19,23 @@ export default async function ProviderProfile({ params }: { params: Promise<{ id
 
   if (!result) return notFound();
 
-  // ... rest of the file stays exactly the same ...
-
   const images = await db
     .select()
     .from(portfolioImages)
     .where(eq(portfolioImages.profileId, id));
 
+  const profileReviews = await db
+    .select()
+    .from(reviews)
+    .where(eq(reviews.profileId, id))
+    .orderBy(desc(reviews.createdAt));
+
   const { profile, user } = result;
 
   return (
-    <main className="mx-auto max-w-3xl p-6 mt-10">
+    <main className="mx-auto max-w-3xl p-6 mt-10 pb-20">
       <div className="bg-white rounded-2xl border p-8 shadow-sm">
+        
         <div className="flex justify-between items-start mb-6 border-b pb-6">
           <div>
             <h1 className="text-3xl font-bold mb-1">{user.name}</h1>
@@ -41,7 +47,7 @@ export default async function ProviderProfile({ params }: { params: Promise<{ id
             </div>
           </div>
           <div className="text-right">
-            <div className="text-2xl font-bold text-yellow-600">★ {profile.avgRating.toFixed(1)}</div>
+            <div className="text-3xl font-bold text-yellow-600">★ {profile.avgRating.toFixed(1)}</div>
             <div className="text-sm text-gray-500">{profile.ratingCount} reviews</div>
           </div>
         </div>
@@ -64,7 +70,7 @@ export default async function ProviderProfile({ params }: { params: Promise<{ id
         </div>
 
         {images.length > 0 && (
-          <div>
+          <div className="mb-8">
             <h2 className="font-semibold text-lg mb-3">Portfolio</h2>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
               {images.map(img => (
@@ -73,6 +79,37 @@ export default async function ProviderProfile({ params }: { params: Promise<{ id
             </div>
           </div>
         )}
+
+        <div className="border-t pt-8 mt-8">
+          <h2 className="font-semibold text-2xl mb-6">Reviews ({profileReviews.length})</h2>
+          
+          {profileReviews.length === 0 ? (
+            <p className="text-gray-500 mb-6 italic">No reviews yet. Be the first to hire {user.name}!</p>
+          ) : (
+            <div className="space-y-4 mb-8">
+              {profileReviews.map(review => (
+                <div key={review.id} className="border-b pb-4">
+                  <div className="flex justify-between items-center mb-1">
+                    <p className="font-bold text-gray-800">{review.reviewerName}</p>
+                    <p className="text-yellow-600 font-bold">★ {review.rating}.0</p>
+                  </div>
+                  <p className="text-gray-600 text-sm">{review.comment}</p>
+                  <p className="text-gray-400 text-xs mt-2">
+                    {new Date(review.createdAt).toLocaleDateString()}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <ReviewForm profileId={profile.id} />
+        </div>
+
+        {/* 👇 REPLACED THE RAW BUTTON WITH THE NEW COMPONENT */}
+        <div className="mt-8 pt-6 border-t text-center">
+          <ReportButton profileId={profile.id} />
+        </div>
+
       </div>
     </main>
   );

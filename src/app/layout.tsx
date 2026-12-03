@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata,Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import Link from "next/link";
@@ -10,6 +10,16 @@ const inter = Inter({ subsets: ["latin"] });
 export const metadata: Metadata = {
   title: "LocalTalent",
   description: "Find hidden talent in your community",
+  manifest: "/manifest.json", // 👈 Add this
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "LocalTalent",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#000000",
 };
 
 export default function RootLayout({

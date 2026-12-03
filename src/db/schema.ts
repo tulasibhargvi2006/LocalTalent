@@ -32,6 +32,7 @@ export const profiles = pgTable('profiles', {
   ratingCount: integer('rating_count').default(0).notNull(),
   embedding: vector('embedding', { dimensions: 768 }),
   createdAt: timestamp('created_at').defaultNow().notNull(),
+  isVerified: boolean('is_verified').default(false).notNull()
 }, (t) => [
   index('profiles_embedding_idx').using('hnsw', t.embedding.op('vector_cosine_ops')),
   index('profiles_geo_idx').on(t.lat, t.lng),
@@ -46,7 +47,8 @@ export const requests = pgTable('requests', {
   budget: integer('budget'),
   lat: real('lat'),
   lng: real('lng'),
-  status: text('status').notNull().default('open'), // open|matched|done|cancelled
+  status: text('status').notNull().default('open'), // open, matched, completed
+  acceptedById: uuid('accepted_by_id').references(() => profiles.id),
   embedding: vector('embedding', { dimensions: 768 }),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
@@ -73,12 +75,17 @@ export const portfolioImages = pgTable('portfolio_images', {
 
 export const reviews = pgTable('reviews', {
   id: uuid('id').defaultRandom().primaryKey(),
-  requestId: uuid('request_id').notNull().references(() => requests.id, { onDelete: 'cascade' }),
-  reviewerId: uuid('reviewer_id').notNull().references(() => users.id),
-  revieweeId: uuid('reviewee_id').notNull().references(() => users.id),
+  profileId: uuid('profile_id').notNull().references(() => profiles.id, { onDelete: 'cascade' }),
+  reviewerName: text('reviewer_name').notNull(),
   rating: integer('rating').notNull(), // 1-5
   comment: text('comment'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
-}, (t) => [
-  uniqueIndex('reviews_one_per_user').on(t.requestId, t.reviewerId),
-]);
+});
+export const reports = pgTable('reports', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  reporterId: uuid('reporter_id').notNull().references(() => users.id),
+  reportedProfileId: uuid('reported_profile_id').notNull().references(() => profiles.id),
+  reason: text('reason').notNull(),
+  status: text('status').default('pending').notNull(), // pending, resolved
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});

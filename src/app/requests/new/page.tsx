@@ -10,7 +10,7 @@ type MatchResult = {
   avg_rating: number;
   distance_km: number;
   match_score: number;
-  images: string[]; // <-- ADDED
+  images: string | string[]; // Can be a JSON string from Postgres
 };
 
 export default function NewRequestPage() {
@@ -31,7 +31,7 @@ export default function NewRequestPage() {
     setResults(null);
 
     try {
-      // 1. Get user's location (or default to a fallback if they deny)
+      // Get user's location
       const coords = await new Promise<{ lat: number; lng: number }>((resolve) => {
         navigator.geolocation.getCurrentPosition(
           (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
@@ -39,7 +39,7 @@ export default function NewRequestPage() {
         );
       });
 
-      // 2. Send to our AI matching API
+      // Send to AI matching API
       const res = await fetch('/api/match', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -48,6 +48,7 @@ export default function NewRequestPage() {
           lat: coords.lat,
           lng: coords.lng,
           radiusKm: 50,
+          category: form.category,
         }),
       });
 
@@ -131,51 +132,71 @@ export default function NewRequestPage() {
         </button>
       </form>
 
-      {/* Results Section */}
-       {results && (
+      {/* --- LOADING SKELETONS --- */}
+      {loading && (
+        <div className="mt-10 space-y-4">
+          <h2 className="text-2xl font-bold mb-4">Finding the best talent...</h2>
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="bg-white p-5 rounded-xl border shadow-sm flex gap-4 animate-pulse">
+              <div className="w-16 h-16 bg-gray-200 rounded-md"></div>
+              <div className="flex-1">
+                <div className="h-5 bg-gray-200 rounded w-1/3 mb-2"></div>
+                <div className="h-4 bg-gray-200 rounded w-2/3 mb-2"></div>
+                <div className="h-4 bg-gray-200 rounded w-1/4"></div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* --- EMPTY STATE --- */}
+      {!loading && results && results.length === 0 && (
+        <div className="mt-10 text-center p-10 bg-gray-50 rounded-xl border border-dashed">
+          <h3 className="text-xl font-bold text-gray-700 mb-2">No talent found nearby</h3>
+          <p className="text-gray-500">Try describing your request differently or increasing the search radius.</p>
+        </div>
+      )}
+
+      {/* --- RESULTS --- */}
+      {!loading && results && results.length > 0 && (
         <div className="mt-10">
           <h2 className="text-2xl font-bold mb-4">Top Matches</h2>
-          {results.length === 0 ? (
-            <p className="text-gray-500">No talent found nearby. Try widening your description.</p>
-          ) : (
-            <div className="space-y-4">
-              {results.map((provider) => (
-                <div key={provider.id} className="bg-white p-5 rounded-xl border shadow-sm flex flex-col sm:flex-row gap-4 justify-between items-start">
-                  <div className="flex-1">
-                    <h3 className="font-bold text-lg">{provider.name}</h3>
-                    
-                    {/* IMAGES ADDED HERE */}
-                    {provider.images && (
-  <div className="flex gap-2 mb-3 overflow-x-auto py-2">
-    {/* Safely parse the JSON array if it comes back as a string */}
-    {(Array.isArray(provider.images) ? provider.images : JSON.parse(provider.images as any)).map((url: string, i: number) => (
-      <img key={i} src={url} alt="Work" className="h-16 w-16 object-cover rounded-md border" />
-    ))}
-  </div>
-)}
-
-                    <p className="text-gray-600 text-sm mb-2">{provider.bio}</p>
-                    <div className="flex flex-wrap gap-2 text-xs">
-                      <span className="bg-gray-100 px-2 py-1 rounded capitalize">{provider.category}</span>
-                      {provider.skills.slice(0, 3).map((skill, i) => (
-                        <span key={i} className="bg-blue-50 text-blue-700 px-2 py-1 rounded">{skill}</span>
+          <div className="space-y-4">
+            {results.map((provider) => (
+              <div key={provider.id} className="bg-white p-5 rounded-xl border shadow-sm flex flex-col sm:flex-row gap-4 justify-between items-start">
+                <div className="flex-1">
+                  <h3 className="font-bold text-lg">{provider.name}</h3>
+                  
+                  {/* Safely parse images */}
+                  {provider.images && (
+                    <div className="flex gap-2 mb-3 overflow-x-auto py-2">
+                      {(Array.isArray(provider.images) ? provider.images : JSON.parse(provider.images || '[]')).map((url: string, i: number) => (
+                        <img key={i} src={url} alt="Work" className="h-16 w-16 object-cover rounded-md border" />
                       ))}
                     </div>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <div className="text-sm font-bold text-green-600">
-                      {Math.round(provider.match_score * 100)}% Match
-                    </div>
-                    <div className="text-xs text-gray-500 mt-1">{provider.distance_km} km away</div>
-                    <div className="text-xs text-yellow-600 mt-1">★ {provider.avg_rating.toFixed(1)}</div>
-                    <a href={`/providers/${provider.id}`} className="mt-3 block text-sm text-blue-600 hover:underline">
-                      View Profile →
-                    </a>
+                  )}
+
+                  <p className="text-gray-600 text-sm mb-2">{provider.bio}</p>
+                  <div className="flex flex-wrap gap-2 text-xs">
+                    <span className="bg-gray-100 px-2 py-1 rounded capitalize">{provider.category}</span>
+                    {provider.skills.slice(0, 3).map((skill, i) => (
+                      <span key={i} className="bg-blue-50 text-blue-700 px-2 py-1 rounded">{skill}</span>
+                    ))}
                   </div>
                 </div>
-              ))}
-            </div>
-          )}
+                <div className="text-right shrink-0">
+                  <div className="text-sm font-bold text-green-600">
+                    {Math.round(provider.match_score * 100)}% Match
+                  </div>
+                  <div className="text-xs text-gray-500 mt-1">{provider.distance_km} km away</div>
+                  <div className="text-xs text-yellow-600 mt-1">★ {provider.avg_rating.toFixed(1)}</div>
+                  <a href={`/providers/${provider.id}`} className="mt-3 block text-sm text-blue-600 hover:underline">
+                    View Profile →
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </main>
