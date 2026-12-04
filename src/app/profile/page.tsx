@@ -34,7 +34,6 @@ export default function ProfileDashboard() {
       const sessionData = await sessionRes.json();
       
       if (sessionData?.user?.email === ADMIN_EMAIL) {
-        // Redirect admin to the admin panel
         router.push('/admin');
         return; 
       }
@@ -45,7 +44,6 @@ export default function ProfileDashboard() {
         const data = await res.json();
         if (data) {
           setProfile(data);
-          // Pre-fill the form
           setName(data.name || '');
           setCategory(CATEGORIES.includes(data.category) ? data.category : 'other');
           if (!CATEGORIES.includes(data.category)) setCustomCategory(data.category);
@@ -95,7 +93,6 @@ export default function ProfileDashboard() {
     });
 
     if (res.ok) {
-      // Refresh the data to show the dashboard
       const updatedRes = await fetch('/api/profile');
       if (updatedRes.ok) setProfile(await updatedRes.json());
     } else {
@@ -108,7 +105,6 @@ export default function ProfileDashboard() {
   async function handleDeleteImage(imageId: string) {
     if (!confirm('Are you sure you want to delete this image?')) return;
     
-    // Optimistic UI update
     const updatedImages = profile.images.filter((img: any) => img.id !== imageId);
     setProfile({ ...profile, images: updatedImages });
     
@@ -120,37 +116,53 @@ export default function ProfileDashboard() {
     setUploadedUrls([...uploadedUrls, url]);
   }
 
-  // Show a loading screen while checking auth to prevent the form from flashing
   if (isCheckingAuth || loading) {
-    return <div className="p-10 text-center font-medium text-gray-500">Loading dashboard...</div>;
+    return <div className="p-10 text-center font-medium text-slate-500">Loading dashboard...</div>;
   }
 
   return (
-    <main className="mx-auto max-w-2xl p-6 mt-10">
-      <h1 className="text-3xl font-bold mb-6">
-        {profile ? `Welcome, ${profile.name}` : 'My Worker Profile'}
-      </h1>
+    <main className="max-w-3xl mx-auto px-4 py-10 pb-20 animate-fade-in-up">
+      
+      {/* DASHBOARD HEADER */}
+      <div className="mb-8 flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-extrabold text-slate-900">
+            {profile ? `Dashboard` : 'Create Your Profile'}
+          </h1>
+          <p className="text-slate-500 font-medium mt-1">
+            {profile ? `Welcome back, ${profile.name}` : 'Start offering your skills today'}
+          </p>
+        </div>
+        {profile && (
+          <button 
+            onClick={() => setProfile(null)} 
+            className="bg-white border border-slate-200 text-slate-700 px-5 py-2.5 rounded-xl font-bold hover:bg-slate-50 transition shadow-sm flex items-center gap-2"
+          >
+            ✎ Edit Profile
+          </button>
+        )}
+      </div>
 
       {/* IF NO PROFILE EXISTS OR USER CLICKED EDIT */}
       {!profile ? (
-        <form onSubmit={handleCreateProfile} className="bg-white p-6 rounded-xl border shadow-sm space-y-4">
-          <div className="bg-blue-50 text-blue-800 p-4 rounded-lg mb-4 text-sm">
-            Create or edit your profile to get matched with local requests.
+        <form onSubmit={handleCreateProfile} className="bg-white p-8 rounded-3xl border border-slate-100 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)] space-y-6">
+          <div className="bg-indigo-50 text-indigo-800 p-4 rounded-xl mb-4 text-sm font-medium">
+            Fill out the details below to get matched with local requests.
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">Your Name</label>
-            <input required className="w-full border p-3 rounded-lg" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Divya Sri" />
+            <label className="block text-sm font-bold text-slate-700 mb-2">Your Name</label>
+            <input required className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Divya Sri" />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-5">
             <div>
-              <label className="block text-sm font-medium mb-1">Age</label>
-              <input type="number" className="w-full border p-3 rounded-lg" value={age} onChange={e => setAge(e.target.value)} placeholder="e.g. 28" />
+              <label className="block text-sm font-bold text-slate-700 mb-2">Age</label>
+              <input type="number" className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all" value={age} onChange={e => setAge(e.target.value)} placeholder="e.g. 28" />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1">Gender</label>
-              <select className="w-full border p-3 rounded-lg bg-white" value={gender} onChange={e => setGender(e.target.value)}>
+              <label className="block text-sm font-bold text-slate-700 mb-2">Gender</label>
+              <select className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all appearance-none" value={gender} onChange={e => setGender(e.target.value)}>
                 <option value="male">Male</option>
                 <option value="female">Female</option>
                 <option value="other">Other</option>
@@ -159,100 +171,114 @@ export default function ProfileDashboard() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">Phone Number</label>
-            <input type="text" className="w-full border p-3 rounded-lg" value={phone} onChange={e => setPhone(e.target.value)} placeholder="e.g. 9876543210" />
+            <label className="block text-sm font-bold text-slate-700 mb-2">Phone Number</label>
+            <input type="text" className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all" value={phone} onChange={e => setPhone(e.target.value)} placeholder="e.g. 9876543210" />
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">Category</label>
-            <select className="w-full border p-3 rounded-lg bg-white capitalize" value={category} onChange={e => setCategory(e.target.value)}>
+            <label className="block text-sm font-bold text-slate-700 mb-2">Category</label>
+            <select className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all capitalize appearance-none" value={category} onChange={e => setCategory(e.target.value)}>
               {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
 
           {category === 'other' && (
             <div>
-              <label className="block text-sm font-medium mb-1">Specify Category</label>
-              <input required className="w-full border p-3 rounded-lg" value={customCategory} onChange={e => setCustomCategory(e.target.value)} placeholder="e.g. Plumbing" />
+              <label className="block text-sm font-bold text-slate-700 mb-2">Specify Category</label>
+              <input required className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all" value={customCategory} onChange={e => setCustomCategory(e.target.value)} placeholder="e.g. Plumbing" />
             </div>
           )}
 
           <div>
-            <label className="block text-sm font-medium mb-1">Years of Experience</label>
-            <input type="number" className="w-full border p-3 rounded-lg" value={experienceYears} onChange={e => setExperienceYears(e.target.value)} placeholder="e.g. 8" />
+            <label className="block text-sm font-bold text-slate-700 mb-2">Years of Experience</label>
+            <input type="number" className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all" value={experienceYears} onChange={e => setExperienceYears(e.target.value)} placeholder="e.g. 8" />
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">Describe your skills</label>
-            <textarea required rows={4} className="w-full border p-3 rounded-lg" value={bio} onChange={e => setBio(e.target.value)} placeholder="e.g. I do plumbing. I have 8 years experience." />
+            <label className="block text-sm font-bold text-slate-700 mb-2">Describe your skills</label>
+            <textarea required rows={4} className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all resize-none" value={bio} onChange={e => setBio(e.target.value)} placeholder="e.g. I do plumbing. I have 8 years experience." />
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">City / Area</label>
-            <input required className="w-full border p-3 rounded-lg" value={city} onChange={e => setCity(e.target.value)} placeholder="e.g. Amalapuram" />
+            <label className="block text-sm font-bold text-slate-700 mb-2">City / Area</label>
+            <input required className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all" value={city} onChange={e => setCity(e.target.value)} placeholder="e.g. Amalapuram" />
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-1">Portfolio Images (Optional)</label>
+            <label className="block text-sm font-bold text-slate-700 mb-2">Portfolio Images (Optional)</label>
             <ImageUpload onUploaded={handleTempUpload} />
             {uploadedUrls.length > 0 && (
               <div className="flex gap-2 mt-3">
                 {uploadedUrls.map((url, i) => (
-                  <img key={i} src={url} className="h-16 w-16 object-cover rounded-md border" />
+                  <img key={i} src={url} className="h-20 w-20 object-cover rounded-xl border border-slate-200 shadow-sm" />
                 ))}
               </div>
             )}
           </div>
 
-          <div className="flex gap-4">
-            <button type="submit" disabled={isCreating} className="flex-1 bg-black text-white p-3 rounded-lg font-semibold disabled:opacity-50">
-              {isCreating ? 'Saving...' : 'Save Profile'}
-            </button>
-          </div>
+          <button type="submit" disabled={isCreating} className="w-full bg-indigo-600 text-white p-4 rounded-xl font-bold text-lg shadow-lg shadow-indigo-500/30 hover:bg-indigo-700 disabled:opacity-50 transition-all">
+            {isCreating ? 'Saving Profile...' : 'Save & Go Live'}
+          </button>
         </form>
       ) : (
-        /* IF PROFILE EXISTS: SHOW DASHBOARD */
-        <>
-          <div className="bg-white p-6 rounded-xl border shadow-sm mb-8 relative">
-            
-            <button 
-              onClick={() => setProfile(null)} 
-              className="absolute top-6 right-6 text-blue-600 font-medium text-sm hover:underline"
-            >
-              ✎ Edit Profile
-            </button>
-
-            <div className="flex justify-between items-start mb-4 pr-24">
-              <div>
-                <h2 className="font-bold text-2xl capitalize">{profile.name}</h2>
-                <p className="text-gray-500 text-sm capitalize">{profile.category} • {profile.city || 'Location set'}</p>
+        /* IF PROFILE EXISTS: SHOW PREMIUM DASHBOARD */
+        <div className="space-y-8">
+          
+          {/* PROFILE HEADER CARD */}
+          <div className="bg-white rounded-3xl border border-slate-100 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)] overflow-hidden">
+            <div className="h-32 bg-gradient-to-r from-indigo-500 to-fuchsia-500 relative">
+              <div className="absolute -bottom-10 left-8">
+                <div className="w-24 h-24 bg-white rounded-2xl shadow-lg border-4 border-white flex items-center justify-center text-4xl font-bold text-indigo-600">
+                  {profile.name.charAt(0)}
+                </div>
               </div>
-              <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-sm font-semibold h-fit">Active</span>
+              <span className="absolute top-4 right-4 bg-white/20 backdrop-blur-md text-white px-3 py-1 rounded-full text-sm font-bold border border-white/30 flex items-center gap-1">
+                <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span> Active
+              </span>
             </div>
             
-            <div className="flex gap-4 text-sm text-gray-600 mb-4 bg-gray-50 p-3 rounded-lg border">
-              {profile.age && <span><b>Age:</b> {profile.age}</span>}
-              {profile.gender && <span className="capitalize"><b>Gender:</b> {profile.gender}</span>}
-              {profile.experienceYears && <span><b>Exp:</b> {profile.experienceYears} yrs</span>}
-              {profile.phone && <span><b>Phone:</b> {profile.phone}</span>}
-            </div>
+            <div className="pt-14 pb-8 px-8">
+              <div className="flex justify-between items-end mb-4">
+                <div>
+                  <h2 className="text-3xl font-extrabold text-slate-900">{profile.name}</h2>
+                  <p className="text-indigo-600 font-bold capitalize text-lg">{profile.category} • {profile.city || 'Location set'}</p>
+                </div>
+              </div>
+              
+              <div className="flex flex-wrap gap-3 mb-6">
+                {profile.age && <span className="bg-slate-100 text-slate-700 px-4 py-1.5 rounded-lg text-sm font-semibold">Age: {profile.age}</span>}
+                {profile.gender && <span className="bg-slate-100 text-slate-700 px-4 py-1.5 rounded-lg text-sm font-semibold capitalize">Gender: {profile.gender}</span>}
+                {profile.experienceYears && <span className="bg-slate-100 text-slate-700 px-4 py-1.5 rounded-lg text-sm font-semibold">{profile.experienceYears} Years Exp.</span>}
+                {profile.phone && <span className="bg-slate-100 text-slate-700 px-4 py-1.5 rounded-lg text-sm font-semibold">📞 {profile.phone}</span>}
+              </div>
 
-            <p className="text-gray-700 mb-4">{profile.bio}</p>
+              <p className="text-slate-600 leading-relaxed max-w-2xl">{profile.bio}</p>
+            </div>
           </div>
 
           {/* PORTFOLIO SECTION */}
-          <div className="bg-white p-6 rounded-xl border shadow-sm mb-8">
-            <h2 className="text-xl font-bold mb-2">My Portfolio</h2>
-            {profile.images && profile.images.length > 0 && (
+          <div className="bg-white p-8 rounded-3xl border border-slate-100 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)]">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+                <span className="w-2 h-6 bg-fuchsia-500 rounded-full"></span> My Portfolio
+              </h2>
+            </div>
+            
+            {profile.images && profile.images.length > 0 ? (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-6">
                 {profile.images.map((img: any) => (
-                  <div key={img.id} className="relative group">
-                    <img src={img.url} alt="Work" className="w-full h-32 object-cover rounded-lg border" />
-                    <button onClick={() => handleDeleteImage(img.id)} className="absolute top-2 right-2 bg-red-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition shadow">✕</button>
+                  <div key={img.id} className="relative group rounded-2xl overflow-hidden border border-slate-200">
+                    <img src={img.url} alt="Work" className="w-full h-40 object-cover group-hover:scale-110 transition-transform duration-500" />
+                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                      <button onClick={() => handleDeleteImage(img.id)} className="bg-rose-500 text-white p-2 rounded-full hover:bg-rose-600 hover:scale-110 transition-all shadow-lg">✕</button>
+                    </div>
                   </div>
                 ))}
               </div>
+            ) : (
+              <p className="text-slate-500 text-sm mb-6 italic">No images yet. Upload your work to stand out!</p>
             )}
+            
             <ImageUpload onUploaded={async (url) => {
               if (!url) return;
               const res = await fetch('/api/profile/images', {
@@ -267,27 +293,29 @@ export default function ProfileDashboard() {
             }} />
           </div>
 
-          {/* REVIEWS SECTION FOR WORKER */}
-          <div className="bg-white p-6 rounded-xl shadow-sm border">
-            <h2 className="text-xl font-bold mb-4">My Reviews ({profile.reviews?.length || 0})</h2>
+          {/* REVIEWS SECTION */}
+          <div className="bg-white p-8 rounded-3xl border border-slate-100 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)]">
+            <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2 mb-6">
+              <span className="w-2 h-6 bg-amber-400 rounded-full"></span> My Reviews ({profile.reviews?.length || 0})
+            </h2>
             
             {(!profile.reviews || profile.reviews.length === 0) ? (
-              <p className="text-gray-500 italic">You don't have any reviews yet. Complete jobs to get reviews!</p>
+              <p className="text-slate-500 italic">You don't have any reviews yet. Complete jobs to get reviews!</p>
             ) : (
               <div className="space-y-4">
                 {profile.reviews.map((review: any) => (
-                  <div key={review.id} className="border-b pb-4">
-                    <div className="flex justify-between items-center mb-1">
-                      <p className="font-bold text-gray-800">{review.reviewerName}</p>
-                      <p className="text-yellow-600 font-bold">★ {review.rating}.0</p>
+                  <div key={review.id} className="bg-slate-50 p-5 rounded-2xl border border-slate-100">
+                    <div className="flex justify-between items-center mb-2">
+                      <p className="font-bold text-slate-800">{review.reviewerName}</p>
+                      <div className="bg-amber-100 text-amber-700 px-3 py-1 rounded-full text-xs font-bold">★ {review.rating}.0</div>
                     </div>
-                    <p className="text-gray-600 text-sm">{review.comment}</p>
+                    <p className="text-slate-600 text-sm leading-relaxed">{review.comment}</p>
                   </div>
                 ))}
               </div>
             )}
           </div>
-        </>
+        </div>
       )}
     </main>
   );
