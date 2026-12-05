@@ -83,10 +83,12 @@ export const reviews = pgTable('reviews', {
 });
 export const reports = pgTable('reports', {
   id: uuid('id').defaultRandom().primaryKey(),
-  reporterId: uuid('reporter_id').notNull().references(() => users.id),
-  reportedProfileId: uuid('reported_profile_id').notNull().references(() => profiles.id),
+  // 👇 ADD onDelete cascade here
+  reporterId: uuid('reporter_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  // 👇 ADD onDelete cascade here
+  reportedProfileId: uuid('reported_profile_id').notNull().references(() => profiles.id, { onDelete: 'cascade' }),
   reason: text('reason').notNull(),
-  status: text('status').default('pending').notNull(), // pending, resolved
+  status: text('status').default('pending').notNull(), 
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 // ... existing tables ...
