@@ -41,7 +41,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
     .innerJoin(users, eq(profiles.userId, users.id))
     .orderBy(desc(reports.createdAt));
 
-  // 3. Fetch ALL Users (Left Join so users without profiles still show up)
+  // 3. Fetch ALL Users (with Search Logic)
   const searchCondition = searchQuery
     ? or(
         ilike(users.name, `%${searchQuery}%`),
@@ -163,6 +163,8 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
                 ) : (
                   allUsersWithProfiles.map(item => (
                     <tr key={item.user.id} className="hover:bg-slate-50/80 transition-colors group">
+                      
+                      {/* 👇 THIS IS THE UPDATED USER COLUMN WITH VERIFIED BADGES 👇 */}
                       <td className="p-4">
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-sm">
@@ -176,11 +178,20 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
                             ) : (
                               <span className="font-bold text-slate-900">{item.user.name}</span>
                             )}
-                            <p className="text-xs text-slate-500">{item.user.email}</p>
+                            
+                            <div className="flex items-center gap-2 mt-0.5">
+                              <p className="text-xs text-slate-500">{item.user.email}</p>
+                              {item.user.emailVerified ? (
+                                <span className="text-[10px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded font-bold uppercase">Verified</span>
+                              ) : (
+                                <span className="text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-bold uppercase">Unverified</span>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </td>
-                      
+                      {/* 👆 END OF UPDATED USER COLUMN 👆 */}
+
                       <td className="p-4">
                         {item.profile ? (
                           <span className="bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full text-xs font-bold">Worker</span>

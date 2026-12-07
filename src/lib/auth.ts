@@ -32,6 +32,9 @@ export const authOptions: NextAuthOptions = {
             console.log("❌ Login failed: User not found");
             return null; 
           }
+          if (!u.emailVerified) {
+        throw new Error('EmailNotVerified'); 
+      }
           
           // 5. Check password
           const isValid = await bcrypt.compare(credentials.password as string, u.passwordHash);

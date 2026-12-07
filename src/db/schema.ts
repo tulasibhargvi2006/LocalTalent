@@ -9,6 +9,7 @@ export const users = pgTable('users', {
   passwordHash: text('password_hash').notNull(),
   name: text('name').notNull(),
   phone: text('phone'),
+  emailVerified: boolean('email_verified').default(true).notNull(), // 👈 ADD THIS
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
@@ -102,4 +103,21 @@ export const jobRequests = pgTable('job_requests', {
   budget: integer('budget'),
   status: text('status').notNull().default('pending'), // pending, accepted, declined, completed
   createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+
+// New table for email verification tokens
+export const emailVerificationTokens = pgTable('email_verification_tokens', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  token: text('token').notNull().unique(),
+  expiresAt: timestamp('expires_at').notNull(),
+});
+
+// New table for password reset tokens
+export const passwordResetTokens = pgTable('password_reset_tokens', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  token: text('token').notNull().unique(),
+  expiresAt: timestamp('expires_at').notNull(),
 });
