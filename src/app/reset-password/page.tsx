@@ -1,10 +1,9 @@
 'use client';
-import { useState } from 'react';
+import { useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 
-export const instant = false;
-
-export default function ResetPasswordPage() {
+// 1. Inner component that uses useSearchParams
+function ResetPasswordForm() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const token = searchParams.get('token');
@@ -38,38 +37,47 @@ export default function ResetPasswordPage() {
   if (!token) return <div className="p-10 text-center font-medium text-slate-600">Invalid or missing token.</div>;
 
   return (
+    <div className="bg-white p-8 rounded-3xl border border-slate-100 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)]">
+      <h1 className="text-3xl font-extrabold text-slate-900 mb-6">Reset Password</h1>
+      
+      {message && (
+        <div className={`p-4 rounded-xl mb-6 text-sm font-medium ${message.includes('success') ? 'bg-green-50 text-green-700' : 'bg-rose-50 text-rose-700'}`}>
+          {message}
+        </div>
+      )}
+      
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="block text-sm font-bold text-slate-700 mb-2">New Password</label>
+          <input 
+            type="password" required
+            className="w-full bg-slate-50 border border-slate-200 p-4 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+            value={password} onChange={e => setPassword(e.target.value)}
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-bold text-slate-700 mb-2">Confirm New Password</label>
+          <input 
+            type="password" required
+            className="w-full bg-slate-50 border border-slate-200 p-4 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+            value={confirm} onChange={e => setConfirm(e.target.value)}
+          />
+        </div>
+        <button type="submit" disabled={loading} className="w-full bg-indigo-600 text-white p-4 rounded-xl font-bold shadow-lg shadow-indigo-500/30 hover:bg-indigo-700 disabled:opacity-50 transition-all mt-4">
+          {loading ? 'Resetting...' : 'Reset Password'}
+        </button>
+      </form>
+    </div>
+  );
+}
+
+// 2. Main component wraps it in Suspense
+export default function ResetPasswordPage() {
+  return (
     <main className="max-w-md mx-auto p-6 mt-20 animate-fade-in-up">
-      <div className="bg-white p-8 rounded-3xl border border-slate-100 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)]">
-        <h1 className="text-3xl font-extrabold text-slate-900 mb-6">Reset Password</h1>
-        
-        {message && (
-          <div className={`p-4 rounded-xl mb-6 text-sm font-medium ${message.includes('success') ? 'bg-green-50 text-green-700' : 'bg-rose-50 text-rose-700'}`}>
-            {message}
-          </div>
-        )}
-        
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-bold text-slate-700 mb-2">New Password</label>
-            <input 
-              type="password" required
-              className="w-full bg-slate-50 border border-slate-200 p-4 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
-              value={password} onChange={e => setPassword(e.target.value)}
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-bold text-slate-700 mb-2">Confirm New Password</label>
-            <input 
-              type="password" required
-              className="w-full bg-slate-50 border border-slate-200 p-4 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
-              value={confirm} onChange={e => setConfirm(e.target.value)}
-            />
-          </div>
-          <button type="submit" disabled={loading} className="w-full bg-indigo-600 text-white p-4 rounded-xl font-bold shadow-lg shadow-indigo-500/30 hover:bg-indigo-700 disabled:opacity-50 transition-all mt-4">
-            {loading ? 'Resetting...' : 'Reset Password'}
-          </button>
-        </form>
-      </div>
+      <Suspense fallback={<div className="text-center p-10 font-medium text-slate-500">Loading...</div>}>
+        <ResetPasswordForm />
+      </Suspense>
     </main>
   );
 }
