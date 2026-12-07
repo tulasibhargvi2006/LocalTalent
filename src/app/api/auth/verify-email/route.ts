@@ -5,6 +5,9 @@ import { eq } from 'drizzle-orm';
 import { encode } from 'next-auth/jwt';
 import { cookies } from 'next/headers';
 
+// 👇 Tell Next.js this route is dynamic and shouldn't be pre-rendered
+export const instant = false;
+
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
@@ -22,7 +25,10 @@ export async function GET(req: Request) {
 
     // Token is valid. Get user and delete token.
     const [user] = await db.select().from(users).where(eq(users.id, record.userId));
+    
+    // Mark user as verified
     await db.update(users).set({ emailVerified: true }).where(eq(users.id, user.id));
+    
     await db.delete(emailVerificationTokens).where(eq(emailVerificationTokens.id, record.id));
 
     // Create a session token manually to log the user in
@@ -31,10 +37,8 @@ export async function GET(req: Request) {
       secret: process.env.NEXTAUTH_SECRET!,
     });
 
-    // 👇 FIX: Await the cookies() function in Next.js 15+
     const cookieStore = await cookies();
     
-    // NextAuth uses a different cookie name in production for security
     const cookieName = process.env.NODE_ENV === 'production' 
       ? '__Secure-next-auth.session-token' 
       : 'next-auth.session-token';
