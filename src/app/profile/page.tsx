@@ -3,8 +3,27 @@ import { useState, useEffect } from 'react';
 import ImageUpload from '@/components/ImageUpload';
 import { useRouter } from 'next/navigation';
 
-const CATEGORIES = ["tailoring", "repair", "cooking", "tutoring", "design", "beauty", "carpentry", "cleaning", "driving", "other"];
-const ADMIN_EMAIL = '24B11DS038@adityauniversity.in'; // Make sure this matches your admin email
+// 👇 UPDATED CATEGORIES LIST
+const CATEGORIES = [
+  "tailoring", 
+  "repair", 
+  "cooking", 
+  "tutoring", 
+  "design", 
+  "drawing", 
+  "beauty", 
+  "carpentry", 
+  "cleaning", 
+  "driving", 
+  "plumbing", 
+  "electrical", 
+  "painting", 
+  "gardening", 
+  "photography", 
+  "other"
+];
+
+const ADMIN_EMAIL = '24B11DS038@adityauniversity.in';
 
 export default function ProfileDashboard() {
   const router = useRouter();
@@ -18,7 +37,7 @@ export default function ProfileDashboard() {
   const [category, setCategory] = useState("tailoring");
   const [customCategory, setCustomCategory] = useState("");
   const [bio, setBio] = useState("");
-  const [city, setCity] = useState("");
+  const [city, setCity] = useState(""); 
   const [age, setAge] = useState("");
   const [gender, setGender] = useState("male");
   const [phone, setPhone] = useState("");
@@ -29,7 +48,6 @@ export default function ProfileDashboard() {
 
   useEffect(() => {
     async function checkAuthAndLoad() {
-      // 1. Check if the logged-in user is the Admin
       const sessionRes = await fetch('/api/auth/session');
       const sessionData = await sessionRes.json();
       
@@ -38,7 +56,6 @@ export default function ProfileDashboard() {
         return; 
       }
 
-      // 2. If not admin, load the profile data
       const res = await fetch('/api/profile');
       if (res.ok) {
         const data = await res.json();
@@ -48,7 +65,7 @@ export default function ProfileDashboard() {
           setCategory(CATEGORIES.includes(data.category) ? data.category : 'other');
           if (!CATEGORIES.includes(data.category)) setCustomCategory(data.category);
           setBio(data.bio || '');
-          setCity(data.city || '');
+          setCity(data.city || ''); 
           setAge(data.age?.toString() || '');
           setGender(data.gender || 'male');
           setPhone(data.phone || '');
@@ -68,12 +85,21 @@ export default function ProfileDashboard() {
 
     const finalCategory = category === 'other' ? customCategory : category;
 
-    const coords = await new Promise<{ lat: number; lng: number }>((resolve) => {
-      navigator.geolocation.getCurrentPosition(
-        (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-        () => resolve({ lat: 28.6139, lng: 77.2090 })
-      );
-    });
+    let lat = 28.6139; // Default Delhi
+    let lng = 77.2090;
+
+    if (city.trim()) {
+      try {
+        const geoRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(city)}`);
+        const geoData = await geoRes.json();
+        if (geoData && geoData.length > 0) {
+          lat = parseFloat(geoData[0].lat);
+          lng = parseFloat(geoData[0].lon);
+        }
+      } catch (error) {
+        console.log("Failed to fetch city coordinates, using default.");
+      }
+    }
 
     const res = await fetch('/api/profile', {
       method: 'POST',
@@ -87,7 +113,8 @@ export default function ProfileDashboard() {
         gender, 
         phone, 
         experienceYears: parseInt(experienceYears) || null,
-        ...coords,
+        lat,
+        lng,
         images: uploadedUrls 
       }),
     });
@@ -104,10 +131,8 @@ export default function ProfileDashboard() {
 
   async function handleDeleteImage(imageId: string) {
     if (!confirm('Are you sure you want to delete this image?')) return;
-    
     const updatedImages = profile.images.filter((img: any) => img.id !== imageId);
     setProfile({ ...profile, images: updatedImages });
-    
     await fetch(`/api/profile/images?id=${imageId}`, { method: 'DELETE' });
   }
 
@@ -123,7 +148,6 @@ export default function ProfileDashboard() {
   return (
     <main className="max-w-3xl mx-auto px-4 py-10 pb-20 animate-fade-in-up">
       
-      {/* DASHBOARD HEADER */}
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-extrabold text-slate-900">
@@ -143,7 +167,6 @@ export default function ProfileDashboard() {
         )}
       </div>
 
-      {/* IF NO PROFILE EXISTS OR USER CLICKED EDIT */}
       {!profile ? (
         <form onSubmit={handleCreateProfile} className="bg-white p-8 rounded-3xl border border-slate-100 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)] space-y-6">
           <div className="bg-indigo-50 text-indigo-800 p-4 rounded-xl mb-4 text-sm font-medium">
@@ -200,8 +223,9 @@ export default function ProfileDashboard() {
           </div>
 
           <div>
-            <label className="block text-sm font-bold text-slate-700 mb-2">City / Area</label>
+            <label className="block text-sm font-bold text-slate-700 mb-2">City / Area (Crucial for accurate distance)</label>
             <input required className="w-full bg-slate-50 border border-slate-200 p-3.5 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all" value={city} onChange={e => setCity(e.target.value)} placeholder="e.g. Amalapuram" />
+            <p className="text-xs text-slate-500 mt-1">Please type your exact city or town name so clients know your real distance.</p>
           </div>
 
           <div>
@@ -221,10 +245,7 @@ export default function ProfileDashboard() {
           </button>
         </form>
       ) : (
-        /* IF PROFILE EXISTS: SHOW PREMIUM DASHBOARD */
         <div className="space-y-8">
-          
-          {/* PROFILE HEADER CARD */}
           <div className="bg-white rounded-3xl border border-slate-100 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)] overflow-hidden">
             <div className="h-32 bg-gradient-to-r from-indigo-500 to-fuchsia-500 relative">
               <div className="absolute -bottom-10 left-8">
@@ -256,7 +277,6 @@ export default function ProfileDashboard() {
             </div>
           </div>
 
-          {/* PORTFOLIO SECTION */}
           <div className="bg-white p-8 rounded-3xl border border-slate-100 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)]">
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
@@ -293,7 +313,6 @@ export default function ProfileDashboard() {
             }} />
           </div>
 
-          {/* REVIEWS SECTION */}
           <div className="bg-white p-8 rounded-3xl border border-slate-100 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)]">
             <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2 mb-6">
               <span className="w-2 h-6 bg-amber-400 rounded-full"></span> My Reviews ({profile.reviews?.length || 0})
